@@ -423,3 +423,21 @@ Improve the notifications page by organizing alerts into categories such as emer
 ## Prompt 8
 
 Improve the analytics page by presenting MTTR and MTBF in a clearer way. Add simple charts for machine-wise maintenance performance and make the metrics easier to understand. Clearly show N/A when there is insufficient data. Keep the existing calculation logic unchanged and use actual database values. Make the page responsive and don't commit automatically.
+
+---
+
+## Prompt 9
+
+in very simple sy=ummary like manner can you say what is done
+
+---
+
+## Prompt 10
+
+noo i want u to explain the iverall project in very simple words in very simple words like what is happening ehat is the problem in bery simoke easy understanidn gwords
+
+---
+
+## Prompt 11
+
+can u explain the tech stack used
