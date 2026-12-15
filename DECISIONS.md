@@ -66,3 +66,9 @@ Living document — updated at each stage. Do not claim "works" before tested.
 2. **Dashboard available-stock arithmetic.** Initially asserted 6 in a test
    comment while the spares sum to 7 (BRG 0 + BELT 1 + FILT 5 + COOL 1);
    caught on recount before the run and corrected to 7.
+3. **Notification visibility leaked across roles.** The clause
+   `target_user_id IS NULL OR ...` matched every role-targeted row for every
+   user, so Priya's live dashboard showed Mohan's LOW_STOCK alerts. Caught
+   by inspecting the real :8080 dashboard response. Fixed to
+   `target_user_id=? OR (target_user_id IS NULL AND target_role=?)` and
+   pinned with cross-role assertions in the preemption test.

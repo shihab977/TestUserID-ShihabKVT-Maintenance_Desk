@@ -96,9 +96,11 @@ def test_5_6_7_8_9_10_emergency_preemption_atomic():
     login(c, "Priya", "2222")
     kinds = [n["kind"] for n in c.get("/api/notifications").get_json()]
     assert "EMERGENCY_PREEMPTION" in kinds and "PM_AT_RISK" in kinds, kinds
+    assert "LOW_STOCK" not in kinds, kinds  # storekeeper-targeted: not Priya's
     login(c, "Mohan", "3333")
     kinds = [n["kind"] for n in c.get("/api/notifications").get_json()]
-    assert "EMERGENCY_PREEMPTION" in kinds, kinds
+    assert "EMERGENCY_PREEMPTION" in kinds and "LOW_STOCK" in kinds, kinds
+    assert "PM_AT_RISK" not in kinds, kinds  # reliability-targeted: not Mohan's
 
 
 def test_11_12_low_stock_pr_and_no_duplicates():

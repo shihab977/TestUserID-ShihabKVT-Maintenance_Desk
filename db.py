@@ -169,17 +169,17 @@ CREATE INDEX IF NOT EXISTS ix_wo_machine ON work_orders(machine_id, status);
 
 
 def notify(conn, kind, title, body="", target_role=None, target_user_id=None,
-           work_order_id=None, spare_id=None, pm_schedule_id=None):
+           work_order_id=None, spare_id=None, pm_schedule_id=None, created_at=None):
     """Insert a notification. Caller owns the surrounding transaction."""
     conn.execute(
         "INSERT INTO notifications (kind,title,body,target_role,target_user_id,"
         "work_order_id,spare_id,pm_schedule_id,created_at) VALUES (?,?,?,?,?,?,?,?,?)",
         (kind, title, body, target_role, target_user_id,
-         work_order_id, spare_id, pm_schedule_id, now_iso()),
+         work_order_id, spare_id, pm_schedule_id, created_at or now_iso()),
     )
 
 
-def ensure_low_stock_pr(conn, spare):
+def ensure_low_stock_pr(conn, spare, ts=None):
     """Create the single OPEN PR for a spare if available <= reorder_point.
 
     Must be called inside a transaction. The partial unique index is the
@@ -189,7 +189,7 @@ def ensure_low_stock_pr(conn, spare):
     available = spare["on_hand"] - spare["reserved"]
     if available > spare["reorder_point"]:
         return False
-    ts = now_iso()
+    ts = ts or now_iso()
     try:
         conn.execute(
             "INSERT INTO purchase_requisitions (spare_id,suggested_qty,"
@@ -205,7 +205,7 @@ def ensure_low_stock_pr(conn, spare):
         f"Low stock: {spare['sku']}",
         f"Available {available} is at/below reorder point {spare['reorder_point']}. "
         f"Suggested order qty {spare['reorder_point']} x Rs {spare['unit_cost']}.",
-        target_role="storekeeper", spare_id=spare["id"],
+        target_role="storekeeper", spare_id=spare["id"], created_at=ts,
     )
     return True
 
@@ -304,13 +304,13 @@ def _seed(conn):
         history,
     )
     for spare in conn.execute("SELECT * FROM spare_parts ORDER BY id").fetchall():
-        ensure_low_stock_pr(conn, spare)
+        ensure_low_stock_pr(conn, spare, ts=ts_seed)
     notify(conn, "OVERDUE_PM", "Overdue PM: M07 Surface Grinder",
            "PM due 2026-11-09 is overdue against plant date 2026-11-10.",
-           target_role="reliability_eng", pm_schedule_id=3)
+           target_role="reliability_eng", pm_schedule_id=3, created_at=ts_seed)
     notify(conn, "NEW_BREAKDOWN", "New breakdown: WO-401 on M05",
            "5-Axis Mill breakdown reported 2026-11-10T02:15 IST; waiting for parts.",
-           target_role="reliability_eng", work_order_id=401)
+           target_role="reliability_eng", work_order_id=401, created_at=ts_seed)
 
 
 def init_db(db_path=None):

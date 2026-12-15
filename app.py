@@ -78,7 +78,8 @@ def create_app(db_path=None):
         return d
 
     def visible_notif_clause(user):
-        return ("(target_user_id IS NULL OR target_user_id=? OR target_role=?)",
+        # user-targeted rows, plus role-targeted rows only for that role
+        return ("(target_user_id=? OR (target_user_id IS NULL AND target_role=?))",
                 (user["id"], user["role"]))
 
     # ---------- pages / health ----------
