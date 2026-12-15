@@ -2,14 +2,35 @@
 
 Living document — updated at each stage. Do not claim "works" before tested.
 
-## What works
-- (Phase 2) DESIGN.md + ASSUMPTIONS.md written and committed before code.
+## What works (implemented AND tested — `python tests/test_scenarios.py`, 7/7 groups)
+- PIN login for all 4 accounts, bad PIN → 401, role enforcement server-side (403).
+- WO create (BREAKDOWN/PM) with machine/type/priority/assignee; lifecycle
+  OPEN→IN_PROGRESS↔WAITING_FOR_PARTS→RESOLVED→CLOSED validated (invalid → 409),
+  approver-only close, full timestamped history.
+- Inventory invariant (CHECK constraints + re-read inside BEGIN IMMEDIATE);
+  receive-stock; negative/zero quantities rejected.
+- Emergency preemption: WO-401 takes SP-BRG-6205, M09 preempted (M01 protected),
+  on_hand 3→2 / reserved 3→2 / available 0, M09 PM AT_RISK, Priya+Mohan notified,
+  second allocation 409 with state unchanged (rollback verified).
+- Low-stock PRs: generated at seed (BRG/BELT/COOL) and on consumption
+  (FILT test), exactly one OPEN PR per spare via partial unique index.
+- Analytics: M01 MTTR 3.0 h (wrench 2.5 h), M05 MTTR 3.25 h / MTBF 87.25 h,
+  PM WO-399 excluded, unresolved WO-401 excluded, insufficient data → N/A.
+- Dashboard counts, PM list with OVERDUE/AT_RISK derivation, notifications
+  visibility per role/user + mark-read, SPA pages for all six views.
+- Persistence: new app instance over the same DB file keeps created WOs.
 
 ## What partly works
-- Nothing yet — application code not started at this commit.
+- PM completion: resolving a PM-type WO marks the PM DONE and releases its
+  reservation; it does not auto-consume the physical spare from stock.
+- Chart.js loads from CDN; offline, the analytics table still renders but
+  the chart does not.
+- `PLANT_TODAY` demo clock (default 2026-11-10) — documented trade-off,
+  see ASSUMPTIONS.md #4.
 
 ## What I did not do
-- No application code yet (by design, per brief Phase 2).
+- Docker (optional per brief). User-management UI, spare-create endpoint,
+  machine CRUD (not required; data is seeded per brief).
 
 ## ADR entries
 
@@ -38,4 +59,10 @@ Living document — updated at each stage. Do not claim "works" before tested.
 - **Revisit if:** production deployment — then remove `PLANT_TODAY`.
 
 ## Where the AI was wrong and how I caught it
-- (none recorded yet — append-only; entries added only when actually caught)
+1. **M05 MTTR miscalculated as 3.0 h.** WO-400 reported 11:00 → resolved
+   14:15 is 3.25 h (wrench 11:15→14:15 = 3.0 h). The analytics test failed
+   against the app's correct 3.25; I fixed the test expectation, not the app.
+   Caught by running `tests/test_scenarios.py` (6/7 → 7/7 after fix).
+2. **Dashboard available-stock arithmetic.** Initially asserted 6 in a test
+   comment while the spares sum to 7 (BRG 0 + BELT 1 + FILT 5 + COOL 1);
+   caught on recount before the run and corrected to 7.

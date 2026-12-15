@@ -67,3 +67,8 @@ Each entry: **Assumption → why → who it affects → revisit if.**
     `data/maintenance.db` and restarting reseeds the exact scenario —
     used by tests for the "restart persistence" check (restart without
     deletion must *keep* data).
+
+13. **WO-401 waiting timestamp is a seed interpolation.** The brief gives
+    reported 02:15 and started 02:30 for WO-401 but no WAITING_FOR_PARTS
+    transition time; 02:45 is seeded so waiting-time history is complete.
+    It affects no metric (WO-401 is excluded from MTTR as unresolved).
