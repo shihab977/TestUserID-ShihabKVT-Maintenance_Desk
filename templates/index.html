@@ -163,8 +163,47 @@
 
     <section id="view-analytics" class="view hidden">
       <h2>Maintenance Analytics</h2>
-      <p class="muted">MTTR = mean reported→resolved for completed breakdowns only. Wrench = hands-on (IN_PROGRESS) time; waiting = WAITING_FOR_PARTS time. MTBF = mean gap between consecutive breakdowns. PM work orders are excluded from all metrics.</p>
-      <div class="panel"><div id="analytics-table"></div><canvas id="analytics-chart" height="120"></canvas></div>
+      <p class="page-sub" style="margin-bottom:16px">Based on completed breakdown work orders only — PM jobs are excluded from every metric below.</p>
+
+      <div class="cards metric-help">
+        <div class="card">
+          <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="lbl">MTTR — repair time</span></div>
+          <p>Average time from a breakdown being reported until it is resolved. <strong>Lower is better.</strong> Only completed breakdowns count.</p>
+        </div>
+        <div class="card tone-green">
+          <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5.5-5.5L13 15l6-7M14.5 8H19v4.5"/></svg></span><span class="lbl">MTBF — time between breakdowns</span></div>
+          <p>Average gap between two breakdowns on the same machine. <strong>Higher is better.</strong> Needs at least 2 breakdowns, otherwise N/A.</p>
+        </div>
+        <div class="card tone-amber">
+          <div class="card-top"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM12 8v4M12 15.2v.3"/></svg></span><span class="lbl">Wrench vs waiting</span></div>
+          <p><strong>Wrench time</strong> is hands-on repair work. <strong>Waiting time</strong> is delay while waiting for parts. Together they explain the MTTR.</p>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel">
+          <h3>MTTR by machine (hours) — lower is better</h3>
+          <div class="chart-wrap"><canvas id="chart-mttr"></canvas></div>
+          <p class="chart-note">No bar = not enough data yet (see table below).</p>
+        </div>
+        <div class="panel">
+          <h3>MTBF by machine (hours) — higher is better</h3>
+          <div class="chart-wrap"><canvas id="chart-mtbf"></canvas></div>
+          <p class="chart-note">No bar = fewer than 2 breakdowns recorded (see table below).</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Wrench time vs waiting-for-parts time (hours, per completed breakdown)</h3>
+        <div class="chart-wrap"><canvas id="chart-wrench"></canvas></div>
+        <p id="analytics-chart-note" class="empty-note hidden">Charts need an internet connection for Chart.js — the table below shows the same numbers.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Machine metrics</h3>
+        <div id="analytics-table"></div>
+        <div id="analytics-notes"></div>
+      </div>
     </section>
 
     <section id="view-notifications" class="view hidden">

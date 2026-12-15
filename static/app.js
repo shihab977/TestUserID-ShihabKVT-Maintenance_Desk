@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s);
 let currentUser = null;
 let machines = [], spares = [], users = [];
-let chart = null;
+let charts = {};
 
 async function api(path, opts = {}) {
   const res = await fetch(path, {
@@ -196,18 +196,49 @@ async function renderPm() {
 
 async function renderAnalytics() {
   const rows = await api("/api/analytics");
-  const fmt = (v) => (v === null || v === undefined ? "N/A" : `${v} h`);
-  $("#analytics-table").innerHTML = `<table><tr><th>Machine</th><th>Completed breakdowns</th><th>MTTR (reported→resolved)</th><th>Wrench time</th><th>Waiting for parts</th><th>MTBF</th><th>PM WOs excluded</th></tr>` +
-    rows.map((r) => `<tr><td>${esc(r.machine_code)} — ${esc(r.machine_name)}</td><td>${r.completed_breakdowns}</td><td>${fmt(r.mttr_hours)}</td><td>${fmt(r.wrench_hours)}</td><td>${fmt(r.waiting_hours)}</td><td>${fmt(r.mtbf_hours)}</td><td>${r.pm_work_orders_excluded}</td></tr>`).join("") + "</table>";
-  const ctx = $("#analytics-chart");
-  if (window.Chart && ctx) {
-    if (chart) chart.destroy();
-    chart = new Chart(ctx, { type: "bar", data: { labels: rows.map((r) => r.machine_code),
-      datasets: [
-        { label: "MTTR (h)", data: rows.map((r) => r.mttr_hours), backgroundColor: "#1668b4" },
-        { label: "MTBF (h)", data: rows.map((r) => r.mtbf_hours), backgroundColor: "#8fa6bd" },
-      ]}, options: { responsive: true, scales: { y: { beginAtZero: true, title: { display: true, text: "hours" } } } } });
+  const naCell = (reason) => `<span class="badge">N/A</span><span class="na-reason">${reason}</span>`;
+  const fmt = (v, reason) => (v === null || v === undefined ? naCell(reason) : `<strong>${v} h</strong>`);
+  $("#analytics-table").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Machine</th><th>Completed breakdowns</th><th>MTTR — repair time</th><th>Wrench time</th><th>Waiting for parts</th><th>MTBF — between breakdowns</th><th>PM jobs excluded</th></tr></thead><tbody>` +
+    rows.map((r) => `<tr><td class="machine-cell">${esc(r.machine_code)} <span class="muted">${esc(r.machine_name)}</span></td><td>${r.completed_breakdowns}</td><td>${fmt(r.mttr_hours, "no completed breakdowns")}</td><td>${fmt(r.wrench_hours, "no completed breakdowns")}</td><td>${fmt(r.waiting_hours, "no completed breakdowns")}</td><td>${fmt(r.mtbf_hours, "needs 2+ breakdowns")}</td><td>${r.pm_work_orders_excluded}</td></tr>`).join("") + "</tbody></table></div>";
+
+  const notes = [];
+  for (const r of rows) {
+    const parts = [];
+    if (r.mttr_hours === null) parts.push("MTTR, wrench and waiting time are N/A — no completed breakdowns yet");
+    if (r.mtbf_hours === null) parts.push("MTBF is N/A — fewer than 2 breakdowns recorded");
+    if (parts.length) notes.push(`<li><strong>${esc(r.machine_code)}</strong> — ${parts.join("; ")}</li>`);
   }
+  $("#analytics-notes").innerHTML = notes.length
+    ? `<ul class="tight analytics-notes">${notes.join("")}</ul>`
+    : '<p class="empty-note">Every machine has enough data for all metrics.</p>';
+
+  Object.values(charts).forEach((c) => c.destroy());
+  charts = {};
+  $("#analytics-chart-note").classList.toggle("hidden", Boolean(window.Chart));
+  if (!window.Chart) return;
+  Chart.defaults.font.family = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  const labels = rows.map((r) => r.machine_code);
+  const tooltipFmt = (label) => ({
+    callbacks: { label: (c) => c.parsed.y === null ? `${label}: N/A` : `${label}: ${c.parsed.y} h` },
+  });
+  const barOptions = (title, extra = {}) => ({
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: tooltipFmt(title) },
+    scales: { y: { beginAtZero: true, title: { display: true, text: "hours" } } },
+    ...extra,
+  });
+  const mk = (id, cfg) => { const el = document.getElementById(id); if (el) charts[id] = new Chart(el, cfg); };
+  mk("chart-mttr", { type: "bar", data: { labels, datasets: [{ label: "MTTR (h)", data: rows.map((r) => r.mttr_hours), backgroundColor: "#1668b4", borderRadius: 6, maxBarThickness: 56 }] }, options: barOptions("MTTR") });
+  mk("chart-mtbf", { type: "bar", data: { labels, datasets: [{ label: "MTBF (h)", data: rows.map((r) => r.mtbf_hours), backgroundColor: "#067647", borderRadius: 6, maxBarThickness: 56 }] }, options: barOptions("MTBF") });
+  mk("chart-wrench", { type: "bar",
+    data: { labels, datasets: [
+      { label: "Wrench time (h)", data: rows.map((r) => r.wrench_hours), backgroundColor: "#1668b4", borderRadius: 4, maxBarThickness: 56 },
+      { label: "Waiting for parts (h)", data: rows.map((r) => r.waiting_hours), backgroundColor: "#dc8a03", borderRadius: 4, maxBarThickness: 56 },
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: "bottom" },
+        tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y === null ? "N/A" : c.parsed.y + " h"}` } } },
+      scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, title: { display: true, text: "hours" } } } } });
 }
 
 const NOTIF_CATEGORIES = [

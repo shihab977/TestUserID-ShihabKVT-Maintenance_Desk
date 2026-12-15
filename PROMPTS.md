@@ -417,3 +417,9 @@ Improve the inventory page by adding clear stock status indicators for available
 ## Prompt 7
 
 Improve the notifications page by organizing alerts into categories such as emergency stock allocation, low inventory, overdue PMs and breakdown reports. Highlight critical notifications and display their date and status clearly. Add a simple filter to view different notification types. Use existing database data and don't change the current notification logic. Keep the design simple and responsive. Don't commit automatically.
+
+---
+
+## Prompt 8
+
+Improve the analytics page by presenting MTTR and MTBF in a clearer way. Add simple charts for machine-wise maintenance performance and make the metrics easier to understand. Clearly show N/A when there is insufficient data. Keep the existing calculation logic unchanged and use actual database values. Make the page responsive and don't commit automatically.

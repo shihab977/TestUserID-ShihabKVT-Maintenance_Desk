@@ -114,6 +114,11 @@ td.time-cell{white-space:nowrap;color:var(--muted);font-size:13px}
 .meter span{display:block;height:100%;border-radius:3px;background:#dc8a03}
 .meter span.empty{background:var(--red)}
 .empty-note{color:var(--muted);font-size:13.5px;margin:6px 0}
+.metric-help p{margin:7px 0 0;color:var(--muted);font-size:13.5px;line-height:1.55}
+.chart-wrap{position:relative;height:260px}
+.chart-note{color:var(--muted);font-size:12.5px;margin:8px 0 0}
+.na-reason{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.analytics-notes{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px}
 
 /* ---------- forms / misc ---------- */
 .inline-form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
@@ -179,4 +184,5 @@ ul.tight{margin:4px 0;padding-left:18px} li{padding:2px 0}
   #notif-category{flex:1 1 180px}
   .notif-item{flex-wrap:wrap}
   .notif-action{margin-left:19px}
+  .chart-wrap{height:220px}
 }
