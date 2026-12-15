@@ -170,7 +170,20 @@
     <section id="view-notifications" class="view hidden">
       <h2>Notifications</h2>
       <div class="panel">
-        <label><input type="checkbox" id="notif-unread"> Unread only</label>
+        <div class="notif-toolbar">
+          <label class="notif-filter-label" for="notif-category">Type</label>
+          <select id="notif-category" aria-label="Filter by notification type">
+            <option value="ALL">All categories</option>
+            <option value="CRITICAL">Critical only</option>
+            <option value="EMERGENCY_PREEMPTION">Emergency stock allocation</option>
+            <option value="LOW_STOCK">Low inventory</option>
+            <option value="OVERDUE_PM">Overdue PMs</option>
+            <option value="NEW_BREAKDOWN">Breakdown reports</option>
+            <option value="PM_AT_RISK">PM at risk</option>
+          </select>
+          <label class="notif-unread-label"><input type="checkbox" id="notif-unread"> Unread only</label>
+        </div>
+        <p id="notif-result-count" class="result-count" aria-live="polite"></p>
         <div id="notif-list"></div>
       </div>
     </section>

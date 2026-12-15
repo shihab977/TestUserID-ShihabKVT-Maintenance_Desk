@@ -210,13 +210,54 @@ async function renderAnalytics() {
   }
 }
 
+const NOTIF_CATEGORIES = [
+  { kind: "EMERGENCY_PREEMPTION", label: "Emergency stock allocation", tone: "red" },
+  { kind: "LOW_STOCK", label: "Low inventory", tone: "amber" },
+  { kind: "OVERDUE_PM", label: "Overdue PMs", tone: "red" },
+  { kind: "NEW_BREAKDOWN", label: "Breakdown reports", tone: "red" },
+  { kind: "PM_AT_RISK", label: "PM at risk", tone: "amber" },
+];
+const CRITICAL_KINDS = new Set(["EMERGENCY_PREEMPTION", "NEW_BREAKDOWN", "OVERDUE_PM", "PM_AT_RISK"]);
+function notifCategory(kind) {
+  return NOTIF_CATEGORIES.find((c) => c.kind === kind) || { kind, label: "Other", tone: "blue" };
+}
+function notifItemHtml(n) {
+  const cat = notifCategory(n.kind);
+  const critical = !n.is_read && CRITICAL_KINDS.has(n.kind);
+  const dotClass = cat.tone === "amber" ? "amber" : cat.tone === "blue" ? "blue" : "";
+  return `<li class="notif-item ${critical ? "critical" : ""}">
+    <span class="notif-dot ${dotClass}" aria-hidden="true"></span>
+    <div class="notif-main">
+      <div class="notif-title">${esc(n.title)} <span class="badge ${cat.tone}">${esc(cat.label)}</span>${critical ? ' <span class="badge red">Critical</span>' : ""}</div>
+      <p class="notif-body">${esc(n.body)}</p>
+      <div class="notif-meta"><time>${fmtDateTime(n.created_at)}</time><span class="badge ${n.is_read ? "" : "red"}">${n.is_read ? "Read" : "Unread"}</span></div>
+    </div>
+    ${!n.is_read ? `<button class="notif-action" data-notif="${n.id}">Mark read</button>` : ""}
+  </li>`;
+}
+
 async function renderNotifications() {
   const unread = $("#notif-unread").checked ? "?unread=1" : "";
   const list = await api("/api/notifications" + unread);
-  $("#notif-list").innerHTML = list.length
-    ? `<table><tr><th></th><th>Kind</th><th>Title</th><th>Detail</th><th>When</th><th></th></tr>` +
-      list.map((n) => `<tr><td>${n.is_read ? "" : '<span class="badge red">NEW</span>'}</td><td>${esc(n.kind)}</td><td><strong>${esc(n.title)}</strong></td><td>${esc(n.body)}</td><td>${esc(n.created_at)}</td><td>${n.is_read ? "" : `<button data-notif="${n.id}">Mark read</button>`}</td></tr>`).join("") + "</table>"
-    : '<p class="muted">No notifications.</p>';
+  const cat = $("#notif-category").value;
+  let filtered = list;
+  if (cat === "CRITICAL") filtered = list.filter((n) => CRITICAL_KINDS.has(n.kind));
+  else if (cat !== "ALL") filtered = list.filter((n) => n.kind === cat);
+  $("#notif-result-count").textContent = filtered.length
+    ? `${filtered.length} notification${filtered.length === 1 ? "" : "s"}`
+    : "";
+  if (!filtered.length) {
+    $("#notif-list").innerHTML = `<p class="empty-note">${list.length ? "No notifications in this category." : "No notifications."}</p>`;
+  } else {
+    const groups = cat === "ALL"
+      ? [...NOTIF_CATEGORIES.map((c) => ({ label: c.label, tone: c.tone, items: filtered.filter((n) => n.kind === c.kind) })),
+         { label: "Other", tone: "blue", items: filtered.filter((n) => !NOTIF_CATEGORIES.some((c) => c.kind === n.kind)) }]
+      : [{ label: cat === "CRITICAL" ? "Critical notifications" : notifCategory(cat).label,
+           tone: cat === "CRITICAL" ? "red" : notifCategory(cat).tone, items: filtered }];
+    $("#notif-list").innerHTML = groups.filter((g) => g.items.length).map((g) =>
+      `<section class="notif-group"><h3 class="notif-group-head">${esc(g.label)} <span class="badge ${g.tone}">${g.items.length}</span></h3>
+       <ul class="notif-list">${g.items.map(notifItemHtml).join("")}</ul></section>`).join("");
+  }
   document.querySelectorAll("[data-notif]").forEach((b) => b.addEventListener("click", async () => {
     await api(`/api/notifications/${b.dataset.notif}/read`, { method: "POST" }); renderNotifications(); updateBadge();
   }));
@@ -301,6 +342,7 @@ $("#pm-create").addEventListener("submit", async (e) => {
   } catch (err) { toast(err.message, false); }
 });
 $("#notif-unread").addEventListener("change", renderNotifications);
+$("#notif-category").addEventListener("change", renderNotifications);
 
 // restore session on load / refresh
 (async () => {

@@ -91,6 +91,18 @@ td.time-cell{white-space:nowrap;color:var(--muted);font-size:13px}
 .notif-title{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .notif-body{color:var(--muted);font-size:13px;margin:2px 0 0;line-height:1.45}
 .notif-item time{color:var(--muted);font-size:12px;display:block;margin-top:3px}
+.notif-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:6px}
+.notif-filter-label{margin:0;color:var(--ink);font-weight:600;font-size:13px}
+.notif-unread-label{display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:14px;cursor:pointer}
+.notif-unread-label input{width:auto}
+.notif-group{margin-bottom:18px}
+.notif-group:last-child{margin-bottom:0}
+.notif-group-head{display:flex;align-items:center;gap:8px;font-size:12.5px!important;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:4px!important}
+.notif-item.critical{background:var(--red-bg);border-radius:6px;padding-left:9px;padding-right:9px;box-shadow:inset 3px 0 0 var(--red)}
+.notif-main{flex:1;min-width:0}
+.notif-action{flex:0 0 auto}
+.notif-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.notif-meta time{margin-top:0}
 .stock-list{list-style:none;margin:0;padding:0}
 .stock-item{padding:9px 2px;border-bottom:1px solid var(--line)}
 .stock-item:last-child{border-bottom:0}
@@ -164,4 +176,7 @@ ul.tight{margin:4px 0;padding-left:18px} li{padding:2px 0}
   .wo-filters select{flex:1 1 44%}
   .wo-search{flex-basis:100%}
   .inv-search{flex-basis:100%;max-width:none}
+  #notif-category{flex:1 1 180px}
+  .notif-item{flex-wrap:wrap}
+  .notif-action{margin-left:19px}
 }
