@@ -86,11 +86,19 @@
       </div>
       <div class="panel">
         <div class="row-between"><h3>All work orders</h3>
-          <div class="filters">
-            <select id="wo-filter-status"><option value="">All statuses</option><option>OPEN</option><option>IN_PROGRESS</option><option>WAITING_FOR_PARTS</option><option>RESOLVED</option><option>CLOSED</option></select>
-            <select id="wo-filter-type"><option value="">All types</option><option>BREAKDOWN</option><option>PM</option></select>
-            <button id="wo-refresh">Refresh</button>
+          <div class="filters wo-filters" role="search">
+            <div class="wo-search">
+              <label class="sr-only" for="wo-search-input">Search work orders</label>
+              <input id="wo-search-input" type="search" autocomplete="off"
+                     placeholder="Search WO ID or machine — e.g. 401, M05, Grinder">
+            </div>
+            <select id="wo-filter-status" aria-label="Filter by status"><option value="">All statuses</option><option>OPEN</option><option>IN_PROGRESS</option><option>WAITING_FOR_PARTS</option><option>RESOLVED</option><option>CLOSED</option></select>
+            <select id="wo-filter-priority" aria-label="Filter by priority"><option value="">All priorities</option><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select>
+            <select id="wo-filter-type" aria-label="Filter by type"><option value="">All types</option><option>BREAKDOWN</option><option>PM</option></select>
+            <button id="wo-clear-filters" type="button">Clear</button>
+            <button id="wo-refresh" type="button">Refresh</button>
           </div></div>
+        <p id="wo-result-count" class="result-count" aria-live="polite"></p>
         <div id="wo-table"></div>
         <div id="wo-detail"></div>
       </div>

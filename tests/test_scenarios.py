@@ -164,11 +164,31 @@ def test_dashboard_and_pm_seed():
     assert pms["M07"] == "OVERDUE" and pms["M01"] == "SCHEDULED"
 
 
+def test_wo_search_and_filters():
+    c, _ = fresh_client(); login(c, "Arun", "1111")
+
+    def ids(**kw):
+        qs = "&".join(f"{k}={v}" for k, v in kw.items())
+        return [w["id"] for w in c.get(f"/api/work-orders?{qs}").get_json()]
+
+    assert ids(q="401") == [401]
+    assert ids(q="WO-401") == [401]
+    assert ids(q="mill") == [401, 400]        # machine name match (5-Axis Mill)
+    assert ids(q="M01") == [399, 398]         # machine code match
+    assert ids(q="zzz") == []
+    assert ids(priority="CRITICAL") == [401]
+    assert ids(status="CLOSED", type="PM") == [399]
+    assert ids(q="39", type="PM") == [399]
+    assert ids(q="39", type="BREAKDOWN") == [398]
+    rows = c.get("/api/work-orders?q=401").get_json()
+    assert rows[0]["machine_name"] == "5-Axis Mill"
+
+
 ALL = [test_1_all_logins, test_2_3_4_create_and_lifecycle,
        test_5_6_7_8_9_10_emergency_preemption_atomic,
        test_11_12_low_stock_pr_and_no_duplicates,
        test_13_14_analytics_exclusions, test_15_persistence_across_restart,
-       test_dashboard_and_pm_seed]
+       test_dashboard_and_pm_seed, test_wo_search_and_filters]
 
 if __name__ == "__main__":
     failures = 0

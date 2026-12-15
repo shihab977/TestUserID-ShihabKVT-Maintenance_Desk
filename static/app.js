@@ -107,13 +107,21 @@ async function renderDashboard() {
 
 async function renderWorkOrders() {
   const params = new URLSearchParams();
-  if ($("#wo-filter-status").value) params.set("status", $("#wo-filter-status").value);
-  if ($("#wo-filter-type").value) params.set("type", $("#wo-filter-type").value);
+  const status = $("#wo-filter-status").value, priority = $("#wo-filter-priority").value, type = $("#wo-filter-type").value;
+  const search = $("#wo-search-input").value.trim();
+  if (status) params.set("status", status);
+  if (priority) params.set("priority", priority);
+  if (type) params.set("type", type);
+  if (search) params.set("q", search);
+  const hasFilters = Boolean(status || priority || type || search);
   const wos = await api("/api/work-orders?" + params.toString());
+  $("#wo-result-count").textContent = wos.length
+    ? `${wos.length} work order${wos.length === 1 ? "" : "s"}${hasFilters ? " match your search/filters" : ""}`
+    : "";
   $("#wo-table").innerHTML = wos.length
-    ? `<table><tr><th>WO</th><th>Machine</th><th>Type</th><th>Priority</th><th>Description</th><th>Assignee</th><th>Status</th><th></th></tr>` +
-      wos.map((w) => `<tr><td>WO-${w.id}</td><td>${esc(w.machine_code)}</td><td>${badge(w.type)}</td><td>${badge(w.priority)}</td><td>${esc(w.description)}</td><td>${esc(w.assignee_name || "")}</td><td>${badge(w.status)}</td><td><button data-wo="${w.id}">Details</button></td></tr>`).join("") + "</table>"
-    : '<p class="muted">No work orders match.</p>';
+    ? `<div class="table-wrap"><table><thead><tr><th>WO</th><th>Machine</th><th>Type</th><th>Priority</th><th>Description</th><th>Assignee</th><th>Status</th><th></th></tr></thead><tbody>` +
+      wos.map((w) => `<tr><td class="wo-id">WO-${w.id}</td><td class="machine-cell">${esc(w.machine_code)}${w.machine_name ? ` <span class="muted">${esc(w.machine_name)}</span>` : ""}</td><td>${badge(w.type)}</td><td>${badge(w.priority)}</td><td class="desc-cell" title="${esc(w.description)}">${esc(w.description)}</td><td>${esc(w.assignee_name || "")}</td><td>${badge(w.status)}</td><td><button data-wo="${w.id}">Details</button></td></tr>`).join("") + "</tbody></table></div>"
+    : `<p class="empty-note">${hasFilters ? "No work orders match your search/filters. Try clearing them." : "No work orders yet."}</p>`;
   document.querySelectorAll("[data-wo]").forEach((b) => b.addEventListener("click", () => showWoDetail(+b.dataset.wo)));
 }
 const ALLOWED = { OPEN:["IN_PROGRESS"], IN_PROGRESS:["WAITING_FOR_PARTS","RESOLVED"], WAITING_FOR_PARTS:["IN_PROGRESS","RESOLVED"], RESOLVED:["CLOSED"], CLOSED:[] };
@@ -233,7 +241,18 @@ $("#wo-create").addEventListener("submit", async (e) => {
   } catch (err) { toast(err.message, false); }
 });
 $("#wo-filter-status").addEventListener("change", renderWorkOrders);
+$("#wo-filter-priority").addEventListener("change", renderWorkOrders);
 $("#wo-filter-type").addEventListener("change", renderWorkOrders);
+let woSearchTimer = null;
+$("#wo-search-input").addEventListener("input", () => {
+  clearTimeout(woSearchTimer);
+  woSearchTimer = setTimeout(renderWorkOrders, 250);
+});
+$("#wo-clear-filters").addEventListener("click", () => {
+  $("#wo-search-input").value = "";
+  $("#wo-filter-status").value = ""; $("#wo-filter-priority").value = ""; $("#wo-filter-type").value = "";
+  renderWorkOrders();
+});
 $("#wo-refresh").addEventListener("click", renderWorkOrders);
 $("#receive-form").addEventListener("submit", async (e) => {
   e.preventDefault();

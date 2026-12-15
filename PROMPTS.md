@@ -393,3 +393,9 @@ Start by inspecting the directory and preparing the design and assumptions docum
 Improve the existing dashboard UI. Make the summary cards look better, improve the sidebar, add clear status colours, and make recent work orders and notifications easier to read. Ensure the dashboard is responsive on mobile and desktop. Use actual database data and don't break any existing functionality. Keep the changes simple and clean. After finishing, show me the changes without committing them.
 
 Improve the existing dashboard UI. Make the summary cards look better, improve the sidebar, add clear status colours, and make recent work orders and notifications easier to read. Ensure the dashboard is responsive on mobile and desktop. Use actual database data and don't break any existing functionality. Keep the changes simple and clean. After finishing, show me the changes without committing them.
+
+---
+
+## Prompt 4
+
+Improve the work orders page by adding search and filters. Allow users to search by work order ID and machine name, and filter by status, priority and work order type. Keep the design simple and responsive. Use existing database data and don't break any current functionality. Show me the changes without committing them.

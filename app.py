@@ -176,12 +176,21 @@ def create_app(db_path=None):
     @app.get("/api/work-orders")
     @login_required
     def list_wos():
-        q = ("SELECT w.*, m.code AS machine_code, u.name AS assignee_name FROM work_orders w "
-             "JOIN machines m ON m.id=w.machine_id LEFT JOIN users u ON u.id=w.assignee_id WHERE 1=1")
+        q = ("SELECT w.*, m.code AS machine_code, m.name AS machine_name, u.name AS assignee_name "
+             "FROM work_orders w JOIN machines m ON m.id=w.machine_id "
+             "LEFT JOIN users u ON u.id=w.assignee_id WHERE 1=1")
         params = []
-        for key, col in (("status", "w.status"), ("type", "w.type"), ("machine_id", "w.machine_id")):
+        for key, col in (("status", "w.status"), ("type", "w.type"),
+                         ("priority", "w.priority"), ("machine_id", "w.machine_id")):
             if request.args.get(key):
                 q += f" AND {col}=?"; params.append(request.args[key])
+        search = (request.args.get("q") or "").strip()
+        if search.upper().startswith("WO-"):
+            search = search[3:].strip()
+        if search:
+            like = f"%{search}%"
+            q += (" AND (CAST(w.id AS TEXT) LIKE ? OR m.code LIKE ? OR m.name LIKE ?)")
+            params += [like, like, like]
         q += " ORDER BY w.id DESC"
         return jsonify([dict(r) for r in g.db.execute(q, params).fetchall()])
 
