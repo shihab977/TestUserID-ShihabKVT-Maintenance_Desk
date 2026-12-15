@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maintenance Work-Order &amp; Critical Spares Desk</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<!-- LOGIN -->
+<section id="login-view" class="login-wrap">
+  <form id="login-form" class="login-card">
+    <h1>Maintenance Desk</h1>
+    <p class="muted">Work orders &amp; critical spares — plant Cell operations</p>
+    <label for="login-user">User</label>
+    <select id="login-user" required>
+      <option value="Arun">Arun — technician</option>
+      <option value="Priya">Priya — reliability engineer</option>
+      <option value="Mohan">Mohan — storekeeper</option>
+      <option value="Plant Manager">Plant Manager — approver</option>
+    </select>
+    <label for="login-pin">PIN</label>
+    <input id="login-pin" type="password" inputmode="numeric" autocomplete="current-password" required placeholder="4-digit PIN">
+    <div id="login-error" class="error" role="alert"></div>
+    <button type="submit" class="primary">Log in</button>
+    <p class="muted small">Demo PINs: Arun 1111 · Priya 2222 · Mohan 3333 · Plant Manager 4444</p>
+  </form>
+</section>
+
+<!-- APP SHELL -->
+<div id="app-view" class="shell hidden">
+  <aside class="sidebar">
+    <div class="brand">Maintenance<br><span>Work-Order &amp; Spares Desk</span></div>
+    <nav id="nav">
+      <button data-view="dashboard" class="active">Dashboard</button>
+      <button data-view="workorders">Work Orders</button>
+      <button data-view="inventory">Inventory</button>
+      <button data-view="pm">Preventive Maintenance</button>
+      <button data-view="analytics">Analytics</button>
+      <button data-view="notifications">Notifications <span id="notif-badge" class="badge red hidden"></span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div id="current-user" class="muted"></div>
+      <button id="logout-btn" class="ghost">Log out</button>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <section id="view-dashboard" class="view">
+      <h2>Dashboard</h2>
+      <div id="dash-cards" class="cards"></div>
+      <div class="grid2">
+        <div class="panel"><h3>Recent work orders</h3><div id="dash-recent"></div></div>
+        <div class="panel"><h3>Critical notifications</h3><div id="dash-notifs"></div>
+          <h3 style="margin-top:16px">Low-stock alerts</h3><div id="dash-lowstock"></div></div>
+      </div>
+    </section>
+
+    <section id="view-workorders" class="view hidden">
+      <h2>Work Orders</h2>
+      <div class="panel">
+        <h3>Create work order</h3>
+        <form id="wo-create" class="inline-form">
+          <label>Machine <select id="wo-machine" required></select></label>
+          <label>Type <select id="wo-type"><option>BREAKDOWN</option><option>PM</option></select></label>
+          <label>Priority <select id="wo-priority"><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select></label>
+          <label>Assign to <select id="wo-assignee"></select></label>
+          <label class="grow">Description <input id="wo-desc" required placeholder="Fault / PM description"></label>
+          <button class="primary" type="submit">Create</button>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="row-between"><h3>All work orders</h3>
+          <div class="filters">
+            <select id="wo-filter-status"><option value="">All statuses</option><option>OPEN</option><option>IN_PROGRESS</option><option>WAITING_FOR_PARTS</option><option>RESOLVED</option><option>CLOSED</option></select>
+            <select id="wo-filter-type"><option value="">All types</option><option>BREAKDOWN</option><option>PM</option></select>
+            <button id="wo-refresh">Refresh</button>
+          </div></div>
+        <div id="wo-table"></div>
+        <div id="wo-detail"></div>
+      </div>
+    </section>
+
+    <section id="view-inventory" class="view hidden">
+      <h2>Inventory</h2>
+      <div class="panel"><div id="inv-table"></div></div>
+      <div class="grid2">
+        <div class="panel">
+          <h3>Receive stock (storekeeper)</h3>
+          <form id="receive-form" class="inline-form">
+            <label>Spare <select id="recv-spare"></select></label>
+            <label>Qty <input id="recv-qty" type="number" min="1" value="1" required></label>
+            <button class="primary" type="submit">Receive</button>
+          </form>
+          <h3 style="margin-top:18px">Emergency allocation</h3>
+          <p class="muted small">Takes available stock first, then preempts the latest-due PM reservation. The earliest upcoming PM is protected. Affected PMs are flagged AT_RISK — never silently cancelled.</p>
+          <form id="emergency-form" class="inline-form">
+            <label>Spare <select id="em-spare"></select></label>
+            <label>For work order <select id="em-wo"></select></label>
+            <label>Qty <input id="em-qty" type="number" min="1" value="1" required></label>
+            <label class="grow">Reason <input id="em-reason" required placeholder="e.g. M05 spindle bearing failure"></label>
+            <button class="danger" type="submit">Allocate (emergency)</button>
+          </form>
+          <div id="em-result"></div>
+        </div>
+        <div class="panel"><h3>Purchase requisitions</h3><div id="pr-table"></div></div>
+      </div>
+    </section>
+
+    <section id="view-pm" class="view hidden">
+      <h2>Preventive Maintenance</h2>
+      <div class="panel">
+        <h3>Create PM (reliability engineer / approver)</h3>
+        <form id="pm-create" class="inline-form">
+          <label>Machine <select id="pm-machine" required></select></label>
+          <label>Spare <select id="pm-spare"></select></label>
+          <label>Qty required <input id="pm-qty" type="number" min="0" value="1" required></label>
+          <label>Due <input id="pm-due" type="datetime-local" required></label>
+          <button class="primary" type="submit">Create PM</button>
+        </form>
+      </div>
+      <div class="panel"><div id="pm-table"></div></div>
+    </section>
+
+    <section id="view-analytics" class="view hidden">
+      <h2>Maintenance Analytics</h2>
+      <p class="muted">MTTR = mean reported→resolved for completed breakdowns only. Wrench = hands-on (IN_PROGRESS) time; waiting = WAITING_FOR_PARTS time. MTBF = mean gap between consecutive breakdowns. PM work orders are excluded from all metrics.</p>
+      <div class="panel"><div id="analytics-table"></div><canvas id="analytics-chart" height="120"></canvas></div>
+    </section>
+
+    <section id="view-notifications" class="view hidden">
+      <h2>Notifications</h2>
+      <div class="panel">
+        <label><input type="checkbox" id="notif-unread"> Unread only</label>
+        <div id="notif-list"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
