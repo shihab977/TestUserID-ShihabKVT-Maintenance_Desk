@@ -405,3 +405,9 @@ Improve the work orders page by adding search and filters. Allow users to search
 ## Prompt 5
 
 can u create a simple summary in very simple words of ehat have been done so far in very simple words
+
+---
+
+## Prompt 6
+
+Improve the inventory page by adding clear stock status indicators for available, reserved and low-stock items. Highlight items that need reordering and make the table easier to read. Add a simple search option for spare parts. Use actual database values and preserve all existing inventory logic. Keep the changes simple and don't commit automatically.

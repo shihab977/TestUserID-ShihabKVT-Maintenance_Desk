@@ -146,14 +146,36 @@ async function showWoDetail(id) {
   });
 }
 
+function renderInventoryTable() {
+  const q = (($("#inv-search-input") || {}).value || "").trim().toLowerCase();
+  const filtered = spares.filter((s) => !q
+    || s.sku.toLowerCase().includes(q) || s.description.toLowerCase().includes(q));
+  $("#inv-result-count").textContent = filtered.length
+    ? `${filtered.length} spare part${filtered.length === 1 ? "" : "s"}${q ? " match your search" : ""}`
+    : "";
+  if (!spares.length) { $("#inv-table").innerHTML = '<p class="empty-note">No spare parts in inventory.</p>'; return; }
+  if (!filtered.length) { $("#inv-table").innerHTML = '<p class="empty-note">No spare parts match your search.</p>'; return; }
+  $("#inv-table").innerHTML = `<div class="table-wrap"><table><thead><tr><th>Spare</th><th>Description</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Reorder pt</th><th>Unit cost</th><th>Stock status</th><th>Reservations</th></tr></thead><tbody>` +
+    filtered.map((s) => {
+      const low = s.available <= s.reorder_point;
+      const out = s.available === 0;
+      const pct = s.on_hand > 0 ? Math.round((s.available / s.on_hand) * 100) : 0;
+      const stockBadge = out
+        ? '<span class="badge red">Reorder now — 0 available</span>'
+        : low ? '<span class="badge amber">Low stock — reorder</span>'
+        : '<span class="badge green">In stock</span>';
+      const reservedBadge = s.reserved > 0 ? `<span class="badge blue">Reserved ×${s.reserved}</span>` : "";
+      return `<tr class="${out ? "row-out" : low ? "row-low" : ""}"><td class="wo-id">${esc(s.sku)}</td><td>${esc(s.description)}</td><td>${s.on_hand}</td><td><strong>${s.reserved}</strong></td><td class="avail-cell"><strong>${s.available}</strong><div class="meter"><span class="${out ? "empty" : low ? "" : "ok"}" style="width:${pct}%"></span></div></td><td>${s.reorder_point}</td><td>${fmtCost(s.unit_cost)}</td><td><div class="stock-status">${stockBadge}${reservedBadge}</div></td><td>${s.reservations.filter(r=>r.status==="ACTIVE").map((r) => `${esc(r.machine_code||"—")} ×${r.qty}`).join(", ") || "—"}</td></tr>`;
+    }).join("") + "</tbody></table></div>";
+}
+
 async function renderInventory() {
   const inv = await api("/api/inventory"); spares = inv;
-  $("#inv-table").innerHTML = `<table><tr><th>Spare</th><th>Description</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Reorder pt</th><th>Unit cost</th><th>Reservations</th></tr>` +
-    inv.map((s) => `<tr><td><strong>${esc(s.sku)}</strong></td><td>${esc(s.description)}</td><td>${s.on_hand}</td><td>${s.reserved}</td><td><strong>${s.available}</strong></td><td>${s.reorder_point}</td><td>${fmtCost(s.unit_cost)}</td><td>${s.reservations.filter(r=>r.status==="ACTIVE").map((r) => `${esc(r.machine_code||"—")} ×${r.qty}`).join(", ") || "—"}</td></tr>`).join("") + "</table>";
+  renderInventoryTable();
   const prs = await api("/api/purchase-requisitions");
   $("#pr-table").innerHTML = prs.length
-    ? `<table><tr><th>PR</th><th>Spare</th><th>Suggested qty</th><th>Available</th><th>Reorder</th><th>Unit cost</th><th>Status</th><th></th></tr>` +
-      prs.map((p) => `<tr><td>PR-${p.id}</td><td>${esc(p.sku)}</td><td>${p.suggested_qty}</td><td>${p.available_snapshot}</td><td>${p.reorder_point_snapshot}</td><td>${fmtCost(p.unit_cost_snapshot)}</td><td>${badge(p.status)}</td><td>${p.status !== "RECEIVED" ? `<button data-pr="${p.id}">Mark RECEIVED</button>` : ""}</td></tr>`).join("") + "</table>"
+    ? `<div class="table-wrap"><table><thead><tr><th>PR</th><th>Spare</th><th>Suggested qty</th><th>Available</th><th>Reorder</th><th>Unit cost</th><th>Status</th><th></th></tr></thead><tbody>` +
+      prs.map((p) => `<tr><td class="wo-id">PR-${p.id}</td><td>${esc(p.sku)}</td><td>${p.suggested_qty}</td><td>${p.available_snapshot}</td><td>${p.reorder_point_snapshot}</td><td>${fmtCost(p.unit_cost_snapshot)}</td><td>${badge(p.status)}</td><td>${p.status !== "RECEIVED" ? `<button data-pr="${p.id}">Mark RECEIVED</button>` : ""}</td></tr>`).join("") + "</tbody></table></div>"
     : '<p class="muted">No purchase requisitions.</p>';
   document.querySelectorAll("[data-pr]").forEach((b) => b.addEventListener("click", async () => {
     try { await api(`/api/purchase-requisitions/${b.dataset.pr}/status`, { method: "POST", body: { status: "RECEIVED" } }); toast("PR marked RECEIVED"); renderInventory(); }
@@ -254,6 +276,7 @@ $("#wo-clear-filters").addEventListener("click", () => {
   renderWorkOrders();
 });
 $("#wo-refresh").addEventListener("click", renderWorkOrders);
+$("#inv-search-input").addEventListener("input", renderInventoryTable);
 $("#receive-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   try { await api("/api/inventory/receive", { method: "POST", body: { spare_id: +$("#recv-spare").value, qty: +$("#recv-qty").value } }); toast("Stock received"); renderInventory(); renderDashboard(); }

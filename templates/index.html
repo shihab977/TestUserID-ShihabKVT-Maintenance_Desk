@@ -106,7 +106,23 @@
 
     <section id="view-inventory" class="view hidden">
       <h2>Inventory</h2>
-      <div class="panel"><div id="inv-table"></div></div>
+      <p class="page-sub" style="margin-bottom:14px">Available = on hand − reserved. Rows at or below the reorder point are highlighted.</p>
+      <div class="panel">
+        <div class="row-between inv-head">
+          <h3>Spare parts</h3>
+          <div class="inv-search">
+            <label class="sr-only" for="inv-search-input">Search spare parts</label>
+            <input id="inv-search-input" type="search" autocomplete="off" placeholder="Search SKU or description — e.g. bearing, BRG">
+          </div>
+        </div>
+        <p id="inv-result-count" class="result-count" aria-live="polite"></p>
+        <div class="inv-legend" aria-hidden="true">
+          <span><span class="legend-dot green"></span>Available</span>
+          <span><span class="legend-dot amber"></span>Low stock / reserved</span>
+          <span><span class="legend-dot red"></span>Reorder now (0 available)</span>
+        </div>
+        <div id="inv-table"></div>
+      </div>
       <div class="grid2">
         <div class="panel">
           <h3>Receive stock (storekeeper)</h3>
