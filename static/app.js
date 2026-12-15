@@ -25,10 +25,27 @@ function badge(status) {
   const map = { OPEN:"blue", IN_PROGRESS:"blue", WAITING_FOR_PARTS:"amber", RESOLVED:"green", CLOSED:"",
     BREAKDOWN:"red", RUNNING:"green", PM:"blue", OVERDUE:"red", AT_RISK:"amber", SCHEDULED:"blue",
     DONE:"green", ACTIVE:"green", PREEMPTED:"red", RELEASED:"", CONSUMED:"", RECEIVED:"green",
-    CANCELLED:"", ORDERED:"amber", CRITICAL:"red", HIGH:"amber" };
+    CANCELLED:"", ORDERED:"amber", CRITICAL:"red", HIGH:"amber", MEDIUM:"blue",
+    NEW_BREAKDOWN:"red", OVERDUE_PM:"red", PM_AT_RISK:"amber", EMERGENCY_PREEMPTION:"red", LOW_STOCK:"amber" };
   return `<span class="badge ${map[status] || ""}">${esc(status)}</span>`;
 }
 const fmtCost = (n) => "Rs " + Number(n).toLocaleString("en-IN");
+function fmtDateTime(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return esc(iso);
+  return d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+}
+const ICON = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+const CARD_ICONS = {
+  grid: ICON('<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>'),
+  play: ICON('<path d="M8 5v14l11-7z"/>'),
+  alert: ICON('<path d="M12 3.5 2.5 20h19zM12 10v4M12 17.2v.3"/>'),
+  clipboard: ICON('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9.5 4h5M9.5 10h5M9.5 14h5"/>'),
+  clock: ICON('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  shield: ICON('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6zM12 8v4M12 15.2v.3"/>'),
+  box: ICON('<path d="M3 8l9-4.5L21 8v8l-9 4.5L3 16zM3 8l9 4.5L21 8M12 12.5V20"/>'),
+  trend: ICON('<path d="M4 17l5.5-5.5L13 15l6-7M14.5 8H19v4.5"/>'),
+};
 
 async function loadRefs() {
   machines = await api("/api/machines");
@@ -50,23 +67,42 @@ async function loadOpenWosForEmergency() {
 async function renderDashboard() {
   const d = await api("/api/dashboard");
   const cards = [
-    ["Total machines", d.total_machines], ["Running", d.running_machines],
-    ["Under breakdown", d.breakdown_machines], ["Open work orders", d.open_work_orders],
-    ["Overdue PMs", d.overdue_pms], ["At-risk PMs", d.at_risk_pms],
-    ["Available spare stock", d.available_spare_stock], ["Low-stock alerts", d.low_stock_alerts.length],
+    { label: "Total machines", value: d.total_machines, sub: "across all cells", tone: "", icon: CARD_ICONS.grid },
+    { label: "Running", value: d.running_machines, sub: `of ${d.total_machines} machines`, tone: "tone-green", icon: CARD_ICONS.play },
+    { label: "Under breakdown", value: d.breakdown_machines, sub: d.breakdown_machines ? "machines stopped" : "none stopped", tone: "tone-red", icon: CARD_ICONS.alert, alert: d.breakdown_machines > 0 },
+    { label: "Open work orders", value: d.open_work_orders, sub: "active lifecycle", tone: "", icon: CARD_ICONS.clipboard },
+    { label: "Overdue PMs", value: d.overdue_pms, sub: d.overdue_pms ? "past due date" : "none overdue", tone: "tone-red", icon: CARD_ICONS.clock, alert: d.overdue_pms > 0 },
+    { label: "At-risk PMs", value: d.at_risk_pms, sub: d.at_risk_pms ? "spare not fully reserved" : "all PMs covered", tone: "tone-amber", icon: CARD_ICONS.shield, alert: d.at_risk_pms > 0 },
+    { label: "Available spare stock", value: d.available_spare_stock, sub: "units free to allocate", tone: "", icon: CARD_ICONS.box },
+    { label: "Low-stock alerts", value: d.low_stock_alerts.length, sub: "at/below reorder point", tone: "tone-amber", icon: CARD_ICONS.trend, alert: d.low_stock_alerts.length > 0 },
   ];
-  $("#dash-cards").innerHTML = cards.map(([l, v], i) =>
-    `<div class="card ${i >= 4 && v ? "alert" : ""}"><div class="num">${v}</div><div class="lbl">${l}</div></div>`).join("");
+  $("#dash-cards").innerHTML = cards.map((c) =>
+    `<div class="card ${c.tone} ${c.alert ? "has-alert" : ""}">
+       <div class="card-top"><span class="card-icon">${c.icon}</span><span class="lbl">${c.label}</span></div>
+       <div class="num">${c.value}</div><div class="card-sub">${c.sub}</div>
+     </div>`).join("");
   $("#dash-recent").innerHTML = d.recent_work_orders.length
-    ? `<table><tr><th>WO</th><th>Machine</th><th>Type</th><th>Status</th><th>Reported</th></tr>` +
-      d.recent_work_orders.map((w) => `<tr><td>WO-${w.id}</td><td>${esc(w.machine_code)}</td><td>${badge(w.type)}</td><td>${badge(w.status)}</td><td>${esc(w.reported_at)}</td></tr>`).join("") + "</table>"
-    : '<p class="muted">No work orders yet.</p>';
+    ? `<div class="table-wrap"><table><thead><tr><th>WO</th><th>Machine</th><th>Type</th><th>Priority</th><th>Status</th><th>Description</th><th>Reported</th></tr></thead><tbody>` +
+      d.recent_work_orders.map((w) => `<tr><td class="wo-id">WO-${w.id}</td><td class="machine-cell">${esc(w.machine_code)}</td><td>${badge(w.type)}</td><td>${badge(w.priority)}</td><td>${badge(w.status)}</td><td class="desc-cell" title="${esc(w.description)}">${esc(w.description)}</td><td class="time-cell">${fmtDateTime(w.reported_at)}</td></tr>`).join("") + "</tbody></table></div>"
+    : '<p class="empty-note">No work orders yet.</p>';
+  const NOTIF_DOT = { LOW_STOCK: "amber", PM_AT_RISK: "amber", NEW_BREAKDOWN: "", OVERDUE_PM: "", EMERGENCY_PREEMPTION: "" };
   $("#dash-notifs").innerHTML = d.critical_notifications.length
-    ? "<ul class='tight'>" + d.critical_notifications.map((n) => `<li><strong>${esc(n.title)}</strong> — ${esc(n.body)}</li>`).join("") + "</ul>"
-    : '<p class="muted">No unread critical notifications.</p>';
+    ? '<ul class="notif-list">' + d.critical_notifications.map((n) =>
+        `<li class="notif-item"><span class="notif-dot ${NOTIF_DOT[n.kind] || "blue"}" aria-hidden="true"></span><div>
+           <div class="notif-title">${esc(n.title)} ${badge(n.kind)}</div>
+           <p class="notif-body">${esc(n.body)}</p><time>${fmtDateTime(n.created_at)}</time>
+         </div></li>`).join("") + "</ul>"
+    : '<p class="empty-note">No unread critical notifications.</p>';
   $("#dash-lowstock").innerHTML = d.low_stock_alerts.length
-    ? "<ul class='tight'>" + d.low_stock_alerts.map((s) => `<li>${esc(s.sku)}: available ${s.available} ≤ reorder ${s.reorder_point}</li>`).join("") + "</ul>"
-    : '<p class="muted">No low-stock spares.</p>';
+    ? '<ul class="stock-list">' + d.low_stock_alerts.map((s) => {
+        const pct = s.reorder_point > 0 ? Math.min(100, Math.round((s.available / s.reorder_point) * 100)) : 0;
+        return `<li class="stock-item">
+          <div class="stock-row"><span><span class="sku">${esc(s.sku)}</span> <span class="muted">${esc(s.description)}</span></span>
+          <span class="qty">available <strong>${s.available}</strong> / reorder ${s.reorder_point}</span></div>
+          <div class="meter"><span class="${s.available === 0 ? "empty" : ""}" style="width:${pct}%"></span></div>
+        </li>`;
+      }).join("") + "</ul>"
+    : '<p class="empty-note">No low-stock spares.</p>';
 }
 
 async function renderWorkOrders() {
@@ -173,7 +209,9 @@ document.querySelectorAll("#nav button").forEach((b) => b.addEventListener("clic
 
 async function enterApp() {
   $("#login-view").classList.add("hidden"); $("#app-view").classList.remove("hidden");
-  $("#current-user").textContent = `${currentUser.name} · ${currentUser.role}`;
+  $("#current-user-name").textContent = currentUser.name;
+  $("#current-user-role").textContent = currentUser.role;
+  $("#user-avatar").textContent = currentUser.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   await loadRefs(); await showView("dashboard");
 }
 $("#login-form").addEventListener("submit", async (e) => {

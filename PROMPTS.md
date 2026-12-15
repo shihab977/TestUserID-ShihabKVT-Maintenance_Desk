@@ -386,3 +386,9 @@ FINAL REQUIREMENTS:
 - Do not hide errors or pretend unimplemented functionality works.
 
 Start by inspecting the directory and preparing the design and assumptions documents. Ask me only when a decision genuinely requires my input.
+
+---
+
+## Prompt 3
+
+Improve the existing dashboard UI. Make the summary cards look better, improve the sidebar, add clear status colours, and make recent work orders and notifications easier to read. Ensure the dashboard is responsive on mobile and desktop. Use actual database data and don't break any existing functionality. Keep the changes simple and clean. After finishing, show me the changes without committing them.

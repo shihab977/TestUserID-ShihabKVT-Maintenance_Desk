@@ -30,8 +30,12 @@
 
 <!-- APP SHELL -->
 <div id="app-view" class="shell hidden">
-  <aside class="sidebar">
-    <div class="brand">Maintenance<br><span>Work-Order &amp; Spares Desk</span></div>
+  <aside class="sidebar" aria-label="Primary">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span class="brand-text">Maintenance<small>Work-Order &amp; Spares Desk</small></span>
+    </div>
+    <div class="nav-section-label" aria-hidden="true">Menu</div>
     <nav id="nav">
       <button data-view="dashboard" class="active">Dashboard</button>
       <button data-view="workorders">Work Orders</button>
@@ -41,7 +45,10 @@
       <button data-view="notifications">Notifications <span id="notif-badge" class="badge red hidden"></span></button>
     </nav>
     <div class="sidebar-foot">
-      <div id="current-user" class="muted"></div>
+      <div class="user-card">
+        <span id="user-avatar" class="avatar" aria-hidden="true">?</span>
+        <span class="user-meta"><span id="current-user-name">—</span><small id="current-user-role">—</small></span>
+      </div>
       <button id="logout-btn" class="ghost">Log out</button>
     </div>
   </aside>
@@ -50,12 +57,17 @@
     <div id="toast" class="toast hidden" role="status"></div>
 
     <section id="view-dashboard" class="view">
-      <h2>Dashboard</h2>
+      <div class="page-head">
+        <div>
+          <h2>Dashboard</h2>
+          <p class="page-sub">Plant overview — machines, work orders, PM health and spare availability.</p>
+        </div>
+      </div>
       <div id="dash-cards" class="cards"></div>
       <div class="grid2">
         <div class="panel"><h3>Recent work orders</h3><div id="dash-recent"></div></div>
         <div class="panel"><h3>Critical notifications</h3><div id="dash-notifs"></div>
-          <h3 style="margin-top:16px">Low-stock alerts</h3><div id="dash-lowstock"></div></div>
+          <h3 class="panel-subhead">Low-stock alerts</h3><div id="dash-lowstock"></div></div>
       </div>
     </section>
 
